@@ -13,9 +13,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: "HumanInbox",
     description: "A DM link only real people can use. Proof of human, delivered.",
-    images: ["/assets/og.png"],
+    images: ["/assets/og.png?v=2"],
   },
-  twitter: { card: "summary_large_image", images: ["/assets/og.png"] },
+  twitter: { card: "summary_large_image", images: ["/assets/og.png?v=2"] },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0d0c09" };
