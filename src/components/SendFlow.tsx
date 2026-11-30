@@ -129,9 +129,11 @@ export default function SendFlow({ profile }: { profile: Profile }) {
 
   if (sent) {
     return (
-      <div className="card" style={{ textAlign: "center" }}>
-        <span className="stamp">✓ Delivered by a human</span>
-        <h2 style={{ marginTop: 14 }}>Sent to {profile.displayName}</h2>
+      <div className="card sent">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/assets/sent.png" alt="" />
+        <span className="stamp big">✓ Delivered by a human</span>
+        <h2 style={{ marginTop: 16 }}>Sent to {profile.displayName}</h2>
         <p className="muted">
           You paid {price} USD₮ from {short(wallet?.address)}. If it is not read within {profile.refundAfterHours} hours, the HumanInbox agent refunds you.
         </p>
@@ -178,8 +180,10 @@ export default function SendFlow({ profile }: { profile: Profile }) {
               scan ? (
                 <>
                   <p className="small muted">Scan with the Self app. Your passport stays on your phone; this page only learns that you are a unique human.</p>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="qr" src={scan.scanUrl} alt="Self QR code" />
+                  <div className="qr-frame">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="qr" src={scan.scanUrl} alt="Self QR code" />
+                  </div>
                   <a className="btn ghost" href={scan.deepLink}>
                     Open the Self app
                   </a>

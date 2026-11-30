@@ -26,6 +26,7 @@ export default async function ProofPage() {
   const addr = (a?: string | null) => (a ? <a className="mono" href={`${p.explorer}/address/${a}`} target="_blank" rel="noreferrer">{short(a)}</a> : "—");
   return (
     <main className="wide">
+      <span className="kicker">On-chain, checkable</span>
       <h1>Proof</h1>
       <p className="muted">Everything below is read from the app ledger and checked against Celo {p.network} (chain {p.chainId}). ERC-8021 tags are decoded from each transaction&apos;s calldata.</p>
 

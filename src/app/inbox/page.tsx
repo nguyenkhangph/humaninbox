@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { connectWallet, EXPLORER, short, signAuth, usdt, type Connected } from "@/lib/client/wallet";
 import { authMessage } from "@/lib/authMessage";
+import Scene from "@/components/Scene";
 
 type Row = {
   id: string; body: string; replyTo?: string; senderWallet: string; agentId: string; human: string;
@@ -55,7 +56,8 @@ export default function InboxPage() {
 
   return (
     <main>
-      <h1>My inbox</h1>
+      <Scene variant="ambient" />
+      <h1 className="reveal">My inbox</h1>
       {!rows ? (
         <div className="card">
           <p className="muted">Sign with the wallet that owns your handle. Nothing is sent on-chain.</p>

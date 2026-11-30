@@ -23,6 +23,7 @@
   "dependencies": {
     "@altananetwork/sdk": "^1.2.0",
     "@celo/attribution-tags": "^0.7.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
     "@noble/ed25519": "^3.2.0",
     "@selfxyz/agent-sdk": "^0.3.1",
     "@upstash/redis": "^1.41.1",
@@ -35,6 +36,7 @@
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "three": "^0.187.0",
     "viem": "^2.58.8",
     "zod": "^4.6.7"
   },
@@ -42,6 +44,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
