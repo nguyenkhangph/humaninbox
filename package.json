@@ -18,7 +18,7 @@
     "self:register-sender": "tsx scripts/self-register-sender.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "dependencies": {
     "@altananetwork/sdk": "^1.2.0",

@@ -168,7 +168,8 @@ th { color: var(--faint); font-weight: 600; font-size: 0.74rem; text-transform: 
 .legend { display: flex; gap: 16px; margin-top: 30px; font-size: 0.82rem; color: var(--muted); flex-wrap: wrap; }
 .legend i { display: inline-block; width: 12px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
 
-.ticker { border-block: 1px solid var(--line); overflow: hidden; background: rgba(0, 0, 0, 0.25); }
+.ticker { position: relative; border-block: 1px solid var(--line); overflow: hidden; background: rgba(0, 0, 0, 0.25); }
+.ticker-tag { position: absolute; left: 0; top: 0; bottom: 0; z-index: 2; display: flex; align-items: center; padding: 0 16px 0 22px; font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); background: var(--y); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
 .ticker-track { display: flex; gap: 42px; width: max-content; padding: 14px 0; animation: marquee 38s linear infinite; font-family: var(--mono); font-size: 0.86rem; }
 .ticker-track span { white-space: nowrap; color: var(--muted); }
 .ticker-track .g { color: var(--ok); }

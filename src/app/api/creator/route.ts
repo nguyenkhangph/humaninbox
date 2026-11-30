@@ -3,6 +3,7 @@ import { z } from "zod";
 import { checkAuth } from "@/lib/auth";
 import { settings, usdtToUnits } from "@/lib/config";
 import { creators, HANDLE_RE, RESERVED_HANDLES } from "@/lib/store/repo";
+import { durableStorageError } from "@/lib/store/kv";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +17,8 @@ const Body = z.object({
 
 /** Create or update an inbox. Signed by the creator's wallet. */
 export async function POST(req: NextRequest) {
+  const storageErr = durableStorageError();
+  if (storageErr) return NextResponse.json({ error: storageErr }, { status: 503 });
   let body: z.infer<typeof Body>;
   try {
     body = Body.parse(await req.json());

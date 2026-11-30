@@ -1,16 +1,38 @@
 import CreateInbox from "@/components/CreateInbox";
 import Scene from "@/components/Scene";
+import { liveFeed } from "@/lib/proof";
 
-const TICKER = [
-  ["g", "✓ 200  human delivered · @mai"],
-  ["r", "✕ 401  unverified agent blocked"],
-  ["y", "↺ refund sent · unread 72 h"],
-  ["r", "✕ 429  same human, 2nd agent"],
-  ["g", "✓ payout → creator · via execute"],
-  ["r", "✕ 401  bot, no Self proof"],
-  ["g", "✓ 200  human delivered · @khang"],
-  ["y", "⛓ session revoked · agent stopped"],
-] as const;
+export const revalidate = 30;
+
+/** Shown only while the ledger is empty: what the gate does, not fake activity. */
+const RULES: [string, string][] = [
+  ["r", "✕ 401  no Self proof → blocked before any payment"],
+  ["r", "✕ 429  same human, 2nd agent → refused, never charged"],
+  ["y", "402  verified human → pays from own wallet over x402"],
+  ["g", "✓ 200  message delivered, 1 per human per day"],
+  ["g", "✓ read → fee paid out to the creator via execute"],
+  ["y", "↺ unread 72 h → sender refunded via execute"],
+];
+
+const LABEL: Record<string, [string, string]> = {
+  x402_payment: ["g", "✓ 200  paid + delivered"],
+  blocked_unverified: ["r", "✕ 401  unverified agent blocked"],
+  blocked_quota: ["r", "✕ 429  same human, 2nd agent"],
+  execute_payout: ["g", "✓ payout → creator via execute"],
+  execute_refund: ["y", "↺ refund → sender via execute"],
+  session_grant: ["y", "⛓ Altana session granted"],
+  session_revoke: ["y", "⛓ session revoked"],
+  agent_stopped: ["y", "■ agent stopped"],
+  erc8004_register: ["g", "✓ ERC-8004 identity registered"],
+};
+
+function ago(at: number) {
+  const s = Math.max(1, Math.round((Date.now() - at) / 1000));
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86400)}d ago`;
+}
 
 const FEATURES = [
   {
@@ -39,8 +61,14 @@ const FEATURES = [
   },
 ];
 
-export default function Home() {
-  const loop = [...TICKER, ...TICKER];
+export default async function Home() {
+  const feed = await liveFeed(12);
+  const real = feed.events
+    .filter((e) => LABEL[e.kind])
+    .map((e) => [LABEL[e.kind][0], `${LABEL[e.kind][1]}${e.handle ? ` · @${e.handle}` : ""} · ${ago(e.at)}${e.txHash ? ` · ${e.txHash.slice(0, 10)}…` : ""}`] as [string, string]);
+  const items = real.length ? real : RULES;
+  const loop = [...items, ...items, ...(items.length < 4 ? items : [])];
+  const host = (process.env.PUBLIC_BASE_URL ?? "https://humaninbox.vercel.app").replace(/^https?:\/\//, "").replace(/\/$/, "");
   return (
     <main className="full">
       <section className="hero">
@@ -48,7 +76,7 @@ export default function Home() {
         <div className="hero-inner">
           <div className="hero-copy">
             <span className="eyebrow reveal">
-              <span className="dot" /> Live on Celo mainnet
+              <span className="dot" /> {feed.live ? "Live on Celo mainnet" : "Built for Celo mainnet"}
             </span>
             <h1 className="reveal" style={{ ["--d" as string]: "80ms" }}>
               A DM link only <span className="hl">real people</span> can <span className="stroke">use.</span>
@@ -69,7 +97,8 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="ticker" aria-hidden="true">
+      <div className="ticker" aria-label={real.length ? "Latest on-chain activity" : "How the gate responds"}>
+        <span className="ticker-tag">{real.length ? "Live ledger" : "The rules"}</span>
         <div className="ticker-track">
           {loop.map(([c, t], i) => (
             <span key={i} className={c}>{t}</span>
@@ -123,7 +152,7 @@ export default function Home() {
           <div className="reveal">
             <span className="kicker">Get your link</span>
             <h2 style={{ fontSize: "clamp(1.9rem,4vw,3rem)" }}>Thirty seconds. Your wallet is the login.</h2>
-            <p className="muted">Pick a handle and a price. Share humaninbox/yourname anywhere you would put a DM button.</p>
+            <p className="muted">Pick a handle and a price. Share <span className="mono" style={{ color: "var(--paper)" }}>{host}/yourname</span> anywhere you would put a DM button.</p>
             <div className="logos">
               <span>Celo</span><span>Self Agent ID</span><span>Altana</span><span>x402</span><span>ERC-8004</span><span>ERC-8021</span>
             </div>

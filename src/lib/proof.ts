@@ -1,5 +1,5 @@
 import { verifyTx } from "@celo/attribution-tags";
-import { kv } from "./store/kv";
+import { kv, storageMode } from "./store/kv";
 import { agentState, ledger, messages, type LedgerEvent } from "./store/repo";
 import { publicClient } from "./altana";
 import { chain, ERC8004_REGISTRY, network, settings } from "./config";
@@ -35,6 +35,7 @@ export async function buildProof() {
   const sum = (xs: LedgerEvent[]) => xs.reduce((a, e) => a + BigInt(e.amountUnits ?? "0"), 0n).toString();
 
   return {
+    setup: setupStatus(st.status, !!st.session),
     network: network(),
     chainId: chain().chainId,
     explorer: chain().explorer,
@@ -69,5 +70,33 @@ export async function buildProof() {
       payerIsTeam: e.from ? team.has(e.from.toLowerCase()) : undefined,
       tag: e.txHash ? tags[e.txHash] ?? null : undefined,
     })),
+  };
+}
+
+export type SetupItem = { key: string; label: string; ok: boolean; detail: string };
+
+/** What is actually configured on this deployment. No secrets, only yes/no. */
+export function setupStatus(agentStatus: string, hasSession: boolean): SetupItem[] {
+  const mode = storageMode();
+  return [
+    { key: "storage", label: "Durable storage (Redis/KV)", ok: mode === "redis", detail: mode === "redis" ? "Upstash / Vercel KV" : mode === "file" ? "local file (dev only)" : "missing: writes are refused" },
+    { key: "erc8021", label: "ERC-8021 attribution code", ok: !!settings.attributionCode(), detail: settings.attributionCode() ?? "missing" },
+    { key: "x402", label: "x402 facilitator API key", ok: !!settings.x402ApiKey(), detail: settings.x402ApiKey() ? "set" : "missing" },
+    { key: "payto", label: "x402 PayTo (agent wallet)", ok: !!settings.payTo(), detail: settings.payTo() ?? "missing" },
+    { key: "self", label: "Self Agent ID (team agent)", ok: !!settings.selfTeamAgentId(), detail: settings.selfTeamAgentId() ? `agentId ${settings.selfTeamAgentId()}` : "missing" },
+    { key: "altana", label: "Altana session (agent running)", ok: hasSession && agentStatus === "running", detail: hasSession ? agentStatus : "not granted yet" },
+  ];
+}
+
+export type FeedItem = { kind: string; at: number; txHash?: string; handle?: string; amountUnits?: string };
+
+/** Cheap feed for the landing page: ledger only, no RPC. */
+export async function liveFeed(limit = 12) {
+  const events = await ledger.list(limit).catch(() => []);
+  const st = await agentState.get().catch(() => ({ status: "stopped" as const }));
+  const payments = events.filter((e) => e.kind === "x402_payment").length;
+  return {
+    events: events.map((e) => ({ kind: e.kind, at: e.at, txHash: e.txHash, handle: e.handle, amountUnits: e.amountUnits })) as FeedItem[],
+    live: st.status === "running" || payments > 0,
   };
 }

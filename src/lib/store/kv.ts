@@ -107,6 +107,27 @@ class UpstashKV implements KV {
 
 let singleton: KV | undefined;
 
+/**
+ * Where state lives:
+ *  - "redis"     Upstash / Vercel KV: durable
+ *  - "file"      .data/store.json: local dev only
+ *  - "ephemeral" a serverless deploy without KV: every write would vanish
+ */
+export type StorageMode = "redis" | "file" | "ephemeral";
+
+export function storageMode(): StorageMode {
+  if (settings.kv()) return "redis";
+  if (process.env.VERCEL) return "ephemeral";
+  return "file";
+}
+
+/** Refuse writes that would silently disappear, so nobody pays for a message that is then lost. */
+export function durableStorageError(): string | null {
+  return storageMode() === "ephemeral"
+    ? "Storage is not configured on this deployment (KV_REST_API_URL / KV_REST_API_TOKEN missing). Nothing was saved and nobody was charged."
+    : null;
+}
+
 export function kv(): KV {
   if (singleton) return singleton;
   const cfg = settings.kv();
@@ -114,9 +135,9 @@ export function kv(): KV {
     singleton = new UpstashKV(cfg.url, cfg.token);
   } else {
     if (process.env.VERCEL) {
-      console.warn("[humaninbox] No KV configured on Vercel: state will not persist between invocations.");
+      console.warn("[humaninbox] No KV configured on Vercel: writes are refused until KV_REST_API_URL is set.");
     }
-    const file = process.env.NODE_ENV === "test" ? undefined : path.join(process.cwd(), ".data", "store.json");
+    const file = process.env.NODE_ENV === "test" || process.env.VERCEL ? undefined : path.join(process.cwd(), ".data", "store.json");
     singleton = new MemoryKV(file);
   }
   return singleton;

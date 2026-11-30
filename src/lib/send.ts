@@ -3,6 +3,7 @@ import { z } from "zod";
 import { verifySelfAgent } from "./self";
 import { confirm, nextResetAt, release, reserve } from "./quota";
 import { creators, ledger, messages, newId, type Message } from "./store/repo";
+import { durableStorageError } from "./store/kv";
 import { payerFromRequest, settlementFromResponse } from "./x402";
 
 export const SendBody = z.object({
@@ -24,6 +25,8 @@ export type PaymentWrapper = (inner: Handler) => Handler;
  *   4. store the message, settle  -> slot confirmed only when settlement succeeded
  */
 export async function handleSend(req: NextRequest, handle: string, withPayment: PaymentWrapper): Promise<NextResponse> {
+  const storageErr = durableStorageError();
+  if (storageErr) return NextResponse.json({ error: storageErr }, { status: 503 });
   const creator = await creators.get(handle);
   if (!creator) return NextResponse.json({ error: "No such inbox" }, { status: 404 });
 

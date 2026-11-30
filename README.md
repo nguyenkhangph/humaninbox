@@ -22,6 +22,7 @@ HumanInbox agent (Altana wallet, capped session key):
 | Verified human, first message today | **402** → pays from own wallet → **200**, delivered |
 | Same human, any other agent, same UTC day | **429**, never asked to pay |
 | Facilitator down | **503**, "you were not charged" |
+| Deployed without durable storage (no KV) | **503**, nothing saved, nobody charged |
 
 The limit is keyed on the human's **Self nullifier**, not on the agent, so all of one person's agents share a single message per day.
 
@@ -29,8 +30,8 @@ The limit is keyed on the human's **Self nullifier**, not on the agent, so all o
 
 | Requirement | Where |
 |---|---|
-| **Self proof checked before serving / paying / limiting** | `src/lib/send.ts:34` calls `verifySelfAgent()`; the check is `SelfAgentVerifier.verify()` at **`src/lib/self.ts:70`** (registry `0xaC3DF9AB…5944`, Self provider required, sybil limit 10 so `nullifier` is returned) |
-| Per-human limit shared by all of that human's agents | `src/lib/send.ts:51` → `src/lib/quota.ts` (atomic `SET NX` per nullifier per UTC day, released if the payment never settles) |
+| **Self proof checked before serving / paying / limiting** | `src/lib/send.ts:37` calls `verifySelfAgent()`, before the quota (`:54`) and the x402 payment (`:69`); the check is `SelfAgentVerifier.verify()` at **`src/lib/self.ts:70`** (registry `0xaC3DF9AB…5944`, Self provider required, sybil limit 10 so `nullifier` is returned) |
+| Per-human limit shared by all of that human's agents | `src/lib/send.ts:54` → `src/lib/quota.ts` (atomic `SET NX` per nullifier per UTC day, released if the payment never settles) |
 | x402 via Celo's facilitator, PayTo | `src/lib/x402.ts`: `https://api.x402.celo.org`, USD₮ `0x4806…3D5e`, `payTo = PAY_TO` (the Altana agent wallet, registered on Loops) |
 | ERC-8021 before the first tx | Altana `createClient({ appCode })` in `src/lib/altana.ts` tags every `execute` as `altana,<code>`; `scripts/altana-setup.ts` refuses to run without `ATTRIBUTION_CODE`. The x402 route also declares the `builder-code` extension (applied once Celo's facilitator supports it) |
 | ERC-8004 `register()` from the agent wallet | Altana SDK registers the wallet at `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` after its first action; `altana-setup.ts` falls back to `registerAgentIdentity()` and stores the `agentId` |
@@ -39,12 +40,23 @@ The limit is keyed on the human's **Self nullifier**, not on the agent, so all o
 | Revoke → agent stops | `scripts/altana-revoke.ts` → `agentTick()` checks `accountHasKey` before acting and stops for good |
 | Proof page with tagged txs + outside users | `/proof` (`src/lib/proof.ts` decodes ERC-8021 with `@celo/attribution-tags` `verifyTx`; payers in `TEAM_ADDRESSES` are labelled "team", everyone else "outside") |
 
+## Users & volume: where the numbers come from
+
+Every number is read from the live app, not typed in by hand:
+
+- **`/proof`** (and `/api/proof` as JSON) lists every x402 payment with its Celo tx hash, every Altana `execute` (payout/refund), the session grant/revoke, the ERC-8004 registration, and every blocked request (401/429).
+- **Outside users** are payers whose wallet is **not** in `TEAM_ADDRESSES` (team members and anyone who funded test wallets). `/proof` labels each payer *team* or *outside* and counts outside payers and their volume separately.
+- **Verified humans** = distinct Self nullifier hashes among delivered messages. Raw nullifiers are never stored.
+- **Setup status** at the top of `/proof` shows which parts are configured on the deployment (storage, ERC-8021 code, x402 key, PayTo, Self agentId, Altana session).
+
+At submission time, copy the counts from `/proof` here with the date, e.g. `As of 2026-12-06 09:00 UTC: N outside payers, M payments, X USD₮`.
+
 ## Setup (order matters)
 
 ```bash
 npm install
 cp .env.example .env.local     # fill it in, see below
-npm test                       # 16 tests, includes a real x402 + Self-signing end-to-end
+npm test                       # 17 tests, includes a real x402 + Self-signing end-to-end
 ```
 
 1. **Enroll on Loops first** and get the ERC-8021 code. Put it in `ATTRIBUTION_CODE`. Nothing should go on-chain before this.
@@ -62,7 +74,7 @@ npm test                       # 16 tests, includes a real x402 + Self-signing e
    npx -p @selfxyz/agent-sdk self-agent register wait --session .self/team.json
    ```
    Put the id in `SELF_TEAM_AGENT_ID`.
-5. **Storage:** create an Upstash Redis database (or Vercel KV) and set `KV_REST_API_URL` / `KV_REST_API_TOKEN`. Without it, the app uses `.data/store.json`, which is for local use only.
+5. **Storage:** create an Upstash Redis database (or Vercel KV) and set `KV_REST_API_URL` / `KV_REST_API_TOKEN`. Locally the app falls back to `.data/store.json`; on Vercel without KV every write is refused with 503 (so nothing is silently lost).
 6. **Deploy** to Vercel with the same env. Run the agent with `npm run agent` (it ticks every 20 s and exits when revoked). Vercel Cron also calls `/api/agent/tick` once a day as a backstop.
 
 ## 4-minute demo

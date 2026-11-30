@@ -69,3 +69,17 @@ describe("POST /api/inbox/:handle/send", () => {
     expect((await handleSend(sendReq("nobody", "agentA1", msg), "nobody", pay)).status).toBe(404);
   });
 });
+
+describe("storage guard", () => {
+  it("refuses to take a message (or payment) on a serverless deploy without durable storage", async () => {
+    process.env.VERCEL = "1";
+    delete process.env.KV_REST_API_URL;
+    try {
+      const r = await handleSend(sendReq("alice", "agentA1", msg, true), "alice", pay);
+      expect(r.status).toBe(503);
+      expect((await r.json()).error).toMatch(/not configured/);
+    } finally {
+      delete process.env.VERCEL;
+    }
+  });
+});

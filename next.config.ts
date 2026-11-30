@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // These SDKs ship CJS + node built-ins; keep them out of the server bundle.
-  serverExternalPackages: ["@selfxyz/agent-sdk", "@altananetwork/sdk"],
+  // Bundle the Self and Altana SDKs instead of require()-ing them at runtime:
+  // @selfxyz/agent-sdk is CommonJS but require()s the ESM-only @noble/ed25519,
+  // which crashes on some Node runtimes (ERR_REQUIRE_ESM on Vercel).
+  transpilePackages: ["@selfxyz/agent-sdk", "@altananetwork/sdk"],
 };
 
 export default nextConfig;

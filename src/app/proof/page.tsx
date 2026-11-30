@@ -30,6 +30,19 @@ export default async function ProofPage() {
       <h1>Proof</h1>
       <p className="muted">Everything below is read from the app ledger and checked against Celo {p.network} (chain {p.chainId}). ERC-8021 tags are decoded from each transaction&apos;s calldata.</p>
 
+      <div className="card">
+        <h2>Setup status</h2>
+        <p className="small muted">What is configured on this deployment right now. Nothing below is filled in by hand.</p>
+        <table><tbody>
+          {p.setup.map((x) => (
+            <tr key={x.key}>
+              <th style={{ width: "42%" }}>{x.label}</th>
+              <td><span className={`chip ${x.ok ? "ok" : "bad"}`}>{x.ok ? "ready" : "missing"}</span> <span className="small mono">{x.detail}</span></td>
+            </tr>
+          ))}
+        </tbody></table>
+      </div>
+
       <div className="stats">
         <div className="stat"><b>{p.stats.externalPayers}</b><span>outside payers (not team / funder)</span></div>
         <div className="stat"><b>{p.stats.externalPayments}</b><span>payments from outside wallets</span></div>
@@ -43,7 +56,7 @@ export default async function ProofPage() {
         <h2>Identities</h2>
         <table><tbody>
           <tr><th>ERC-8021 code</th><td className="mono">{p.attributionCode ?? "not set"}</td></tr>
-          <tr><th>x402 PayTo</th><td>{addr(p.payTo)} <span className="small muted">(registered on Loops; x402 settlements carry no tag yet)</span></td></tr>
+          <tr><th>x402 PayTo</th><td>{p.payTo ? <>{addr(p.payTo)} <span className="small muted">(x402 settlements carry no ERC-8021 tag yet; they are attributed through this PayTo address)</span></> : <span className="muted">not configured</span>}</td></tr>
           <tr><th>Agent wallet (Altana)</th><td>{addr(p.agent.walletAddress)}</td></tr>
           <tr><th>ERC-8004</th><td>{p.agent.erc8004AgentId ? <>agentId <b>{p.agent.erc8004AgentId}</b> in </> : null}{addr(p.erc8004Registry)}</td></tr>
           <tr><th>Self Agent ID</th><td>{p.selfTeamAgentId ? <>agentId <b>{p.selfTeamAgentId}</b></> : "—"}</td></tr>
